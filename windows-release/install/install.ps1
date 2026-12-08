@@ -20,7 +20,7 @@
            All installs go through winget, the official Windows package
            manager. We never download random installers from the internet.
         4. Clones the AiSOC repo (if you ran the script as a one-liner) or
-           reuses it (if you ran .\install.ps1 from inside a clone).
+           reuses it (if you ran .\windows-release\install\install.ps1 from inside a clone).
         5. Creates a .env and generates its fifteen secrets, by running
            `scripts/ensure_env.py` — the same generator `make env` runs.
            A plain copy of .env.example cannot boot: it ships
@@ -100,11 +100,11 @@
 
 .EXAMPLE
     # From inside a clone:
-    .\install.ps1
+    .\windows-release\install\install.ps1
 
 .EXAMPLE
     # Custom clone directory and skip the launch:
-    .\install.ps1 -CloneDir D:\code\aisoc -NoLaunch
+    .\windows-release\install\install.ps1 -CloneDir D:\code\aisoc -NoLaunch
 
 .NOTES
     Exit codes (the same set install.sh uses, for the same conditions):
@@ -354,7 +354,7 @@ function Update-PathFromRegistry {
 }
 
 # ─── Preflight integration ────────────────────────────────────────────────
-# preflight.ps1 lives at scripts\install\preflight.ps1 in the repo. When
+# preflight.ps1 lives at windows-release\install\preflight.ps1 in the repo. When
 # the user runs install.ps1 from inside a clone, we source it directly.
 # When they ran the one-liner (`iwr | iex`), $PSScriptRoot is empty and
 # we have no clone yet, so we fetch preflight.ps1 from the same branch
@@ -370,7 +370,7 @@ function Invoke-Preflight {
 
     $preflightLocal = $null
     if ($PSScriptRoot) {
-        $candidate = Join-Path $PSScriptRoot 'scripts\install\preflight.ps1'
+        $candidate = Join-Path $PSScriptRoot 'preflight.ps1'
         if (Test-Path $candidate) {
             $preflightLocal = $candidate
         }
@@ -693,7 +693,7 @@ $script:RepoRoot = $null
 function Resolve-Repo {
     # If this script lives inside an AiSOC clone, use that. Otherwise clone
     # fresh into $CloneDir.
-    $selfDir = $PSScriptRoot
+    $selfDir = if ($PSScriptRoot) { [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')) }
     if ($selfDir -and (Test-Path (Join-Path $selfDir '.git')) -and (Test-Path (Join-Path $selfDir 'package.json'))) {
         $pkgJson = Get-Content (Join-Path $selfDir 'package.json') -Raw
         if ($pkgJson -match '"name":\s*"aisoc') {
@@ -1352,7 +1352,7 @@ function Write-SuccessBanner {
     Write-Host '                                             # load clearly-labelled synthetic data'
     Write-Host '  docker compose down                        # stop the stack, keep your data'
     Write-Host '  docker compose down -v                     # stop the stack and delete all volumes'
-    Write-Host '  .\uninstall.ps1                            # full uninstall (containers + images + repo)'
+    Write-Host '  .\windows-release\install\uninstall.ps1                            # full uninstall (containers + images + repo)'
     Write-Host ''
     Write-Host 'The demo dataset is synthetic. Every row is marked is_synthetic=true' -ForegroundColor DarkGray
     Write-Host 'and labelled in the console. See "Real vs synthetic data" in README.md.' -ForegroundColor DarkGray
@@ -1380,7 +1380,7 @@ function Invoke-Main {
         }
         Write-Host ''
         Write-Host '  What to try:' -ForegroundColor Cyan
-        Write-Host '    1. Re-run with: .\install.ps1 -Diagnose'
+        Write-Host '    1. Re-run with: .\windows-release\install\install.ps1 -Diagnose'
         Write-Host '       (preflight only — no installs)'
         Write-Host '    2. Read the troubleshooting guide:'
         Write-Host '       https://github.com/beenuar/AiSOC/blob/main/docs/QUICK_INSTALL.md#troubleshooting'

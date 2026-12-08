@@ -3,11 +3,11 @@
     AiSOC preflight checks for Windows.
 
 .DESCRIPTION
-    Mirror of scripts/install/preflight.sh, but for the Windows + WSL2
+    Mirror of windows-release/install/preflight.sh, but for the Windows + WSL2
     + Docker Desktop world. Designed to be dot-sourced by install.ps1
     *before* any prerequisite work, but can also be run standalone:
 
-        powershell -ExecutionPolicy Bypass -File scripts\install\preflight.ps1
+        powershell -ExecutionPolicy Bypass -File windows-release\install\preflight.ps1
 
     The goal is to catch the failures that would happen 4 minutes from
     now — no disk, can't talk to ghcr.io, port 3000 is held by IIS, WSL2

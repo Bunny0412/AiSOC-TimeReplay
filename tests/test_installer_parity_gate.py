@@ -30,9 +30,9 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 
-INSTALL_PS1 = REPO / "install.ps1"
-INSTALL_SH = REPO / "install.sh"
-UNINSTALL_PS1 = REPO / "uninstall.ps1"
+INSTALL_PS1 = REPO / "windows-release/install/install.ps1"
+INSTALL_SH = REPO / "windows-release/install/install.sh"
+UNINSTALL_PS1 = REPO / "windows-release/install/uninstall.ps1"
 MAKEFILE = REPO / "Makefile"
 
 # The stack a user is entitled to get from either installer. Anything else is
@@ -142,8 +142,8 @@ def test_windows_installer_waits_for_containers_to_be_healthy() -> None:
 #: Fixing the installers did not fix the class; the other two were found
 #: still doing it afterwards. This checks all of them at once.
 ONRAMP_SURFACES = (
-    "install.sh",
-    "install.ps1",
+    "windows-release/install/install.sh",
+    "windows-release/install/install.ps1",
     ".devcontainer/devcontainer.json",
     "packages/aisoc-sandbox/README.md",
     "apps/docs/docs/quickstart.md",
@@ -330,7 +330,7 @@ def test_both_installers_require_the_same_node_major() -> None:
 
 # ── Paths the scripts tell a user to run ────────────────────────────────────
 
-# `.\scripts\install\uninstall.ps1` was printed by the closing banner for a
+# `.\windows-release\install\uninstall.ps1` was printed by the closing banner for a
 # release. The file is `uninstall.ps1`, at the repository root, and has never
 # been anywhere else — so the last thing the installer told a Windows user to
 # do could not work.

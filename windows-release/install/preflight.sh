@@ -6,7 +6,7 @@
 # install.sh before any prerequisite work begins, and is also runnable on
 # its own via:
 #
-#   bash scripts/install/preflight.sh
+#   bash windows-release/install/preflight.sh
 #
 # Goal: catch the things that will make `pnpm aisoc:demo` fail four minutes
 # from now — *before* we download a gigabyte of Docker images and ask the

@@ -115,7 +115,7 @@ help:
 # ── Getting started ────────────────────────────────────────────────────────
 
 install:
-	./install.sh
+	./windows-release/install/install.sh
 
 # Creates .env from .env.example and writes a real random value for each secret
 # that is empty or still a placeholder. Idempotent: a second run leaves values

@@ -20,8 +20,8 @@ Windows PowerShell, Git, Python 3.12 이상, Docker Desktop Linux 엔진이 필�
 Web 이미지는 upstream Dockerfile로 다시 빌드하며 패키지 레지스트리 접근이 필요할 수 있다.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Deploy-Windows.ps1 -CheckOnly
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Deploy-Windows.ps1 -OutputDirectory 'D:\release-output'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows-release\Deploy-Windows.ps1 -CheckOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows-release\Deploy-Windows.ps1 -OutputDirectory 'D:\release-output'
 ```
 
 기본 실행은 `inputs.json`에 고정된 공개 GitHub Release의 입력 파일을 내려받는다.
@@ -32,7 +32,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Deploy-Windows.ps1 -Ou
 ## 코드 수정 위치
 
 - AiSOC 변경은 `windows-release/patches/`에 원본 기준 Git 패치로 추가한다.
-- Time Replay는 루트의 `TimeReplay/`에서 직접 수정한다. 배포 때 현재 소스로 Windows x64 실행 파일을 새로 빌드한다.
+- Time Replay는 `windows-release/TimeReplay/`에서 직접 수정한다. 배포 때 현재 소스로 Windows x64 실행 파일을 새로 빌드한다.
 - 시작·재시작·초기화·GPU 설정 PowerShell과 Windows Compose 오버레이는 `windows-release/package/`에서 수정한다.
   이 폴더 구조가 최종 TAR에 반영된다.
 - 05번 패치는 개발용 바인드 마운트 설정이다. 배포에서는 `package/`의 이미지 기반 Compose 오버레이를 사용한다.

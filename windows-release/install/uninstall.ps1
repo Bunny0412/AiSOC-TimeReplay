@@ -41,11 +41,11 @@
     Skip all confirmation prompts (for CI / scripted use).
 
 .EXAMPLE
-    .\uninstall.ps1
+    .\windows-release\install\uninstall.ps1
     # Stop stack and drop volumes only.
 
 .EXAMPLE
-    .\uninstall.ps1 -All -Yes
+    .\windows-release\install\uninstall.ps1 -All -Yes
     # Nuke everything, no prompts (good for clean-room CI runs).
 
 .NOTES
@@ -109,8 +109,8 @@ function Confirm-Action {
 # $env:USERPROFILE\aisoc, then the current directory.
 
 function Find-RepoRoot {
-    # The uninstaller lives at the repo root, alongside install.ps1.
-    $selfDir = Split-Path -Parent $PSCommandPath
+    # Resolve the repository root from scripts/install.
+    $selfDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
     if ($selfDir -and
         (Test-Path (Join-Path $selfDir 'infra/compose/docker-compose.demo.yml')) -and
         (Test-Path (Join-Path $selfDir 'package.json'))) {

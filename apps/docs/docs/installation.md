@@ -174,7 +174,7 @@ bash install.sh
 ```powershell
 iwr -useb https://raw.githubusercontent.com/beenuar/AiSOC/main/install.ps1 -OutFile install.ps1
 notepad install.ps1     # read it
-.\install.ps1
+.\windows-release\install\install.ps1
 ```
 
 ### "I want to skip the launch and just install dependencies"
@@ -184,7 +184,7 @@ notepad install.ps1     # read it
 bash install.sh --no-launch
 
 # Windows:
-.\install.ps1 -NoLaunch
+.\windows-release\install\install.ps1 -NoLaunch
 ```
 
 The repo is still cloned and `pnpm install` still runs, but the stack is
@@ -207,12 +207,12 @@ Desktop, Node, pnpm, and the repo untouched. Pass flags to escalate.
 
 | Action | Linux / macOS | Windows |
 |--------|----------------|---------|
-| Stop stack + drop volumes | `./uninstall.sh` | `.\uninstall.ps1` |
-| Also remove pulled images (~3 GB) | `./uninstall.sh --images` | `.\uninstall.ps1 -Images` |
-| Also delete `node_modules` | `./uninstall.sh --node-modules` | `.\uninstall.ps1 -NodeModules` |
-| Also delete the repo clone | `./uninstall.sh --repo` | `.\uninstall.ps1 -Repo` |
-| Everything except shared deps | `./uninstall.sh --all` | `.\uninstall.ps1 -All` |
-| Skip confirmation prompts | `./uninstall.sh --all --yes` | `.\uninstall.ps1 -All -Yes` |
+| Stop stack + drop volumes | `./windows-release/install/uninstall.sh` | `.\windows-release\install\uninstall.ps1` |
+| Also remove pulled images (~3 GB) | `./windows-release/install/uninstall.sh --images` | `.\windows-release\install\uninstall.ps1 -Images` |
+| Also delete `node_modules` | `./windows-release/install/uninstall.sh --node-modules` | `.\windows-release\install\uninstall.ps1 -NodeModules` |
+| Also delete the repo clone | `./windows-release/install/uninstall.sh --repo` | `.\windows-release\install\uninstall.ps1 -Repo` |
+| Everything except shared deps | `./windows-release/install/uninstall.sh --all` | `.\windows-release\install\uninstall.ps1 -All` |
+| Skip confirmation prompts | `./windows-release/install/uninstall.sh --all --yes` | `.\windows-release\install\uninstall.ps1 -All -Yes` |
 
 The uninstaller intentionally **does not** remove Docker, Docker
 Desktop, Node, pnpm, Homebrew, WSL2, or git — those are general-purpose
@@ -273,7 +273,7 @@ make up      # bring it back up
 
 ```powershell
 docker compose down -v
-.\install.ps1 -NoInstall
+.\windows-release\install\install.ps1 -NoInstall
 ```
 
 ### Anything else

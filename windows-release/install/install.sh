@@ -13,7 +13,7 @@
 #         - Node.js 22 LTS
 #         - pnpm 8+ (via corepack)
 #   3.  Clones the AiSOC repo (if you ran the script as a one-liner) or
-#       reuses it (if you ran ./install.sh from inside a clone).
+#       reuses it (if you ran ./windows-release/install/install.sh from inside a clone).
 #   4.  Creates a .env and generates its secrets with scripts/ensure_env.py
 #       (what `make env` runs). A plain copy of .env.example cannot boot:
 #       it ships ENVIRONMENT=production with the secrets empty, and the API
@@ -32,7 +32,7 @@
 #     curl -fsSL https://raw.githubusercontent.com/beenuar/AiSOC/main/install.sh | bash
 #
 #   From inside a clone:
-#     ./install.sh
+#     ./windows-release/install/install.sh
 #
 # Flags:
 #   --no-install        Skip the dependency-install phase (use what's on PATH).
@@ -337,9 +337,9 @@ run_preflight() {
   # Mode A: we're running from a clone — preflight.sh sits next to us.
   if [ -n "${BASH_SOURCE[0]:-}" ] && [ "${BASH_SOURCE[0]}" != "bash" ]; then
     local self_dir
-    self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || self_dir=""
-    if [ -n "$self_dir" ] && [ -f "$self_dir/scripts/install/preflight.sh" ]; then
-      pf_script="$self_dir/scripts/install/preflight.sh"
+    self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." 2>/dev/null && pwd)" || self_dir=""
+    if [ -n "$self_dir" ] && [ -f "$self_dir/windows-release/install/preflight.sh" ]; then
+      pf_script="$self_dir/windows-release/install/preflight.sh"
     fi
   fi
   # Mode B: streamed via curl|bash. Fetch preflight from the same branch.
@@ -366,7 +366,7 @@ run_preflight() {
   if [ -d "$CLONE_DIR" ]; then
     export AISOC_REPO_ROOT="$CLONE_DIR"
   elif [ -n "${BASH_SOURCE[0]:-}" ] && [ "${BASH_SOURCE[0]}" != "bash" ]; then
-    AISOC_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || AISOC_REPO_ROOT=""
+    AISOC_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." 2>/dev/null && pwd)" || AISOC_REPO_ROOT=""
     [ -n "$AISOC_REPO_ROOT" ] && export AISOC_REPO_ROOT
   fi
   export AISOC_PREFLIGHT_SOFT=1
@@ -654,7 +654,7 @@ Open a new shell and re-run this installer."
 
 # ─── Step 5: clone or locate the repo ────────────────────────────────────────
 # Two run modes:
-#   A. The script lives in the repo (./install.sh from a clone). REPO_ROOT
+#   A. The script lives in the repo (./windows-release/install/install.sh from a clone). REPO_ROOT
 #      is wherever this script sits.
 #   B. The script was streamed via curl|bash. There's no repo on disk yet —
 #      we need to clone into $CLONE_DIR.
@@ -671,7 +671,7 @@ ensure_repo() {
   # to this script. BASH_SOURCE[0] is empty in that case.
   if [ -n "${BASH_SOURCE[0]:-}" ] && [ "${BASH_SOURCE[0]}" != "bash" ]; then
     local self_dir
-    self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || self_dir=""
+    self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." 2>/dev/null && pwd)" || self_dir=""
     if [ -n "$self_dir" ] && [ -d "$self_dir/.git" ] && [ -f "$self_dir/package.json" ]; then
       candidate="$self_dir"
     fi
@@ -967,7 +967,7 @@ ${C_DIM}Useful commands (run from $REPO_ROOT):${C_RESET}
   make demo            # load clearly-labelled synthetic data
   make down            # stop the stack, keep your data
   make clean           # stop the stack and delete all volumes
-  ./uninstall.sh       # full uninstall (containers + images + repo)
+  ./windows-release/install/uninstall.sh       # full uninstall (containers + images + repo)
 
 ${C_DIM}The demo dataset is synthetic. Every row is marked is_synthetic=true and
 labelled in the console. See "Real vs synthetic data" in README.md.${C_RESET}

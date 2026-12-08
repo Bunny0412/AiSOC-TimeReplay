@@ -187,7 +187,7 @@ that checks the things most likely to make AiSOC unhappy after install:
   install Docker Desktop, and that Hyper-V / Virtual Machine Platform are
   available.
 
-Run `./install.sh --diagnose` (Linux/macOS) or `.\install.ps1 -Diagnose`
+Run `./windows-release/install/install.sh --diagnose` (Linux/macOS) or `.\windows-release\install\install.ps1 -Diagnose`
 (Windows) to see the report without installing anything. It's safe to run
 on a production machine — preflight is read-only.
 
@@ -201,12 +201,12 @@ If preflight reports a problem you've decided to ignore (for example, port
 their versions, and skips reinstalling. Re-running the script is always safe.
 
 **I want to install dependencies but not start the stack yet.**
-`./install.sh --no-launch` (Linux/macOS) or `.\install.ps1 -NoLaunch` (Windows).
+`./windows-release/install/install.sh --no-launch` (Linux/macOS) or `.\windows-release\install\install.ps1 -NoLaunch` (Windows).
 
-**I want to use a fork or branch.** `./install.sh --branch my-feature` will
+**I want to use a fork or branch.** `./windows-release/install/install.sh --branch my-feature` will
 clone that branch instead of `main`.
 
-**I want to put the clone somewhere specific.** `./install.sh --clone-dir
+**I want to put the clone somewhere specific.** `./windows-release/install/install.sh --clone-dir
 ~/code/aisoc` (default is `$HOME/aisoc`).
 
 **I want to build images from source instead of pulling from GHCR.** Clone the
@@ -223,23 +223,23 @@ general-purpose tools you almost certainly use for other projects.
 ### Linux + macOS
 
 ```bash
-./uninstall.sh                  # stop the demo stack, drop volumes
-./uninstall.sh --images         # also remove ghcr.io/beenuar/aisoc-* images
-./uninstall.sh --node-modules   # also delete node_modules trees
-./uninstall.sh --repo           # also delete the repo clone
-./uninstall.sh --all            # all of the above
-./uninstall.sh --all --yes      # all of the above, no prompts
+./windows-release/install/uninstall.sh                  # stop the demo stack, drop volumes
+./windows-release/install/uninstall.sh --images         # also remove ghcr.io/beenuar/aisoc-* images
+./windows-release/install/uninstall.sh --node-modules   # also delete node_modules trees
+./windows-release/install/uninstall.sh --repo           # also delete the repo clone
+./windows-release/install/uninstall.sh --all            # all of the above
+./windows-release/install/uninstall.sh --all --yes      # all of the above, no prompts
 ```
 
 ### Windows
 
 ```powershell
-.\uninstall.ps1                 # stop the demo stack, drop volumes
-.\uninstall.ps1 -Images         # also remove ghcr.io/beenuar/aisoc-* images
-.\uninstall.ps1 -NodeModules    # also delete node_modules trees
-.\uninstall.ps1 -Repo           # also delete the repo clone
-.\uninstall.ps1 -All            # all of the above
-.\uninstall.ps1 -All -Yes       # all of the above, no prompts
+.\windows-release\install\uninstall.ps1                 # stop the demo stack, drop volumes
+.\windows-release\install\uninstall.ps1 -Images         # also remove ghcr.io/beenuar/aisoc-* images
+.\windows-release\install\uninstall.ps1 -NodeModules    # also delete node_modules trees
+.\windows-release\install\uninstall.ps1 -Repo           # also delete the repo clone
+.\windows-release\install\uninstall.ps1 -All            # all of the above
+.\windows-release\install\uninstall.ps1 -All -Yes       # all of the above, no prompts
 ```
 
 If you really want to uninstall Docker / Node / pnpm / git too, use your OS's
@@ -271,7 +271,7 @@ winget uninstall Git.Git
 
 ### Preflight failed — what now?
 
-`./install.sh --diagnose` (or `-Diagnose` on Windows) is the same engine
+`./windows-release/install/install.sh --diagnose` (or `-Diagnose` on Windows) is the same engine
 that runs at the top of every install. The output groups findings into
 **FAIL** (will block install) and **WARN** (won't block, but worth knowing).
 The lines below the finding tell you exactly what to do — there are no
@@ -432,7 +432,7 @@ inspect the script before running:
 git clone https://github.com/beenuar/AiSOC.git
 cd AiSOC
 less install.sh        # or your editor of choice
-./install.sh
+./windows-release/install/install.sh
 ```
 
 The script does nothing the README couldn't tell you to do by hand. Reading

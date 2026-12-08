@@ -17,8 +17,8 @@ body:
         If you have not run it yet, this changes nothing and takes a minute:
 
         ```
-        ./install.sh --diagnose          # Linux / macOS
-        .\install.ps1 -Diagnose          # Windows
+        ./windows-release/install/install.sh --diagnose          # Linux / macOS
+        .\windows-release\install\install.ps1 -Diagnose          # Windows
         ```
 
   - type: dropdown
@@ -81,7 +81,7 @@ body:
     id: diagnose
     attributes:
       label: Diagnose output
-      description: "Output of `./install.sh --diagnose` or `.\\install.ps1 -Diagnose`."
+      description: "Output of `./windows-release/install/install.sh --diagnose` or `.\\install.ps1 -Diagnose`."
       render: shell
     validations:
       required: false

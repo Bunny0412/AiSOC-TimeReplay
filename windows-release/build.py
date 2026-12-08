@@ -103,7 +103,7 @@ def package_time_replay(package, stage):
     replay = package / "TimeReplay"
     scenario = replay / "scenario"
     run("docker", "build", "--platform", "linux/amd64", "--output",
-        f"type=local,dest={output}", ROOT / "TimeReplay")
+        f"type=local,dest={output}", ROOT / "windows-release" / "TimeReplay")
     run(output / "TimeReplay.test.exe", cwd=scenario)
     executable = replay / "TimeReplay.exe"
     shutil.copyfile(output / executable.name, executable)

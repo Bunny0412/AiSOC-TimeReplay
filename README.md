@@ -15,10 +15,24 @@
 
 ---
 
-## AiSOC-TimeReplay Windows distribution
+## AiSOC-TimeReplay 개발 및 Windows 배포
 
-이 저장소의 [Time Replay 소스](TimeReplay/)와 [Windows 배포 가이드](windows-release/README.md)를
-따라 AiSOC 및 Time Replay를 함께 빌드할 수 있다. 배포 시작점은 [Deploy-Windows.ps1](Deploy-Windows.ps1)이다.
+AiSOC v22.2.0 기반의 보안 관제 실습 환경과 Time Replay를 함께 배포한다.
+
+[`windows-release/`](windows-release/)에는 Windows 배포를 만드는 스크립트, 최종 TAR에 들어갈
+실행용 PowerShell 파일, Time Replay 소스가 있다. `TimeReplay.exe`는 배포 스크립트가 빌드해
+완성된 TAR의 `TimeReplay/` 폴더에 시나리오와 함께 넣는다.
+
+| 작업 | 위치 | 역할 |
+|---|---|---|
+| AiSOC 원본 코드 확인 | [`apps/web/`](apps/web/), [`services/`](services/) | 웹 화면과 백엔드의 기준 소스 |
+| AiSOC 기능 수정 | [`windows-release/patches/`](windows-release/patches/) | 배포 빌드에서 기준 소스에 적용하는 변경사항 |
+| Time Replay 수정 | [`windows-release/TimeReplay/`](windows-release/TimeReplay/) | 데스크톱 화면, 로그 파싱·재생, AiSOC 전송 코드 |
+| 배포판의 실행 동작 수정 | [`windows-release/package/`](windows-release/package/) | 최종 TAR에 들어가는 시작·재시작·초기화·GPU 설정과 Compose 파일 |
+| AiSOC 원본 설치·제거 | [`windows-release/install/`](windows-release/install/) | 원본 AiSOC의 운영체제별 설치·사전 점검·제거 스크립트 |
+| 통합 TAR 만들기 | [`Deploy-Windows.ps1`](windows-release/Deploy-Windows.ps1) | 패치 적용, 이미지와 Time Replay 빌드, 최종 TAR 생성 |
+
+빌드에 필요한 환경과 실행 명령은 [Windows 배포 가이드](windows-release/README.md)에 있다.
 
 ## What AiSOC does
 

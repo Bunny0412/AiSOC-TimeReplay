@@ -7,7 +7,7 @@ name: Installer Smoke
 #      Catches obvious typos, missing quoting, $args shadowing, etc., in
 #      under a minute.
 #
-#   2. Diagnose — runs `./install.sh --diagnose --non-interactive` inside
+#   2. Diagnose — runs `./windows-release/install/install.sh --diagnose --non-interactive` inside
 #      clean containers for every distro family the installer claims to
 #      support (Ubuntu, Debian, Fedora, Alpine, Arch, openSUSE). The
 #      preflight library is allowed to fail (the runner doesn't have a real
@@ -21,7 +21,7 @@ name: Installer Smoke
 #      Windows preflight is checked in a 3rd job on a windows-latest runner
 #      because `pwsh` on linux can't accurately exercise winget/WSL paths.
 #
-#   3. (Future) Full install — actually run `./install.sh --no-launch` in
+#   3. (Future) Full install — actually run `./windows-release/install/install.sh --no-launch` in
 #      a privileged container with a real dockerd. Slow + flaky to set up
 #      on hosted runners, so deferred to a nightly workflow rather than a
 #      PR gate.
@@ -35,11 +35,11 @@ on:
   pull_request:
     branches: [main, develop]
     paths:
-      - 'install.sh'
-      - 'install.ps1'
-      - 'uninstall.sh'
-      - 'uninstall.ps1'
-      - 'scripts/install/**'
+      - 'windows-release/install/install.sh'
+      - 'windows-release/install/install.ps1'
+      - 'windows-release/install/uninstall.sh'
+      - 'windows-release/install/uninstall.ps1'
+      - 'windows-release/install/**'
       - '.github/workflows/installer-smoke.yml'
   push:
     branches:
@@ -47,11 +47,11 @@ on:
       - 'release/**'
       - 'hotfix/**'
     paths:
-      - 'install.sh'
-      - 'install.ps1'
-      - 'uninstall.sh'
-      - 'uninstall.ps1'
-      - 'scripts/install/**'
+      - 'windows-release/install/install.sh'
+      - 'windows-release/install/install.ps1'
+      - 'windows-release/install/uninstall.sh'
+      - 'windows-release/install/uninstall.ps1'
+      - 'windows-release/install/**'
       - '.github/workflows/installer-smoke.yml'
   schedule:
     # Mondays 06:00 UTC — catches "it broke on its own" upstream changes.
@@ -84,18 +84,18 @@ jobs:
           # LTS. If a newer release flags something, that's noise to
           # triage in a separate PR, not a surprise gate.
           shellcheck --version
-          shellcheck install.sh
-          shellcheck uninstall.sh
-          shellcheck scripts/install/preflight.sh
+          shellcheck windows-release/install/install.sh
+          shellcheck windows-release/install/uninstall.sh
+          shellcheck windows-release/install/preflight.sh
 
       - name: bash -n parse-only check
         run: |
           # Belt-and-braces: shellcheck rarely misses syntax errors but
           # `bash -n` catches the few it does (notably bash 4+ syntax that
           # would explode on macOS bash 3.2).
-          bash -n install.sh
-          bash -n uninstall.sh
-          bash -n scripts/install/preflight.sh
+          bash -n windows-release/install/install.sh
+          bash -n windows-release/install/uninstall.sh
+          bash -n windows-release/install/preflight.sh
 
       - name: Bash 3.2 compatibility (macOS-style) parse
         run: |
@@ -104,8 +104,8 @@ jobs:
           # to disable POSIX-mode extensions and run the parser in
           # compat31 mode. Not bulletproof but cheap insurance.
           bash --version | head -1
-          BASH_COMPAT=3.1 bash -n install.sh
-          BASH_COMPAT=3.1 bash -n scripts/install/preflight.sh
+          BASH_COMPAT=3.1 bash -n windows-release/install/install.sh
+          BASH_COMPAT=3.1 bash -n windows-release/install/preflight.sh
 
   lint-powershell:
     name: Lint PowerShell (PSScriptAnalyzer + parse)
@@ -124,9 +124,9 @@ jobs:
           Write-Host "PSScriptAnalyzer $version"
 
           $files = @(
-            'install.ps1',
-            'uninstall.ps1',
-            'scripts/install/preflight.ps1'
+            'windows-release/install/install.ps1',
+            'windows-release/install/uninstall.ps1',
+            'windows-release/install/preflight.ps1'
           )
 
           # Rules we deliberately disable, with rationale so future-us
@@ -181,9 +181,9 @@ jobs:
           # Parse via the PowerShell AST. Catches syntax errors the
           # analyzer doesn't surface as Errors (e.g. mismatched braces).
           $files = @(
-            'install.ps1',
-            'uninstall.ps1',
-            'scripts/install/preflight.ps1'
+            'windows-release/install/install.ps1',
+            'windows-release/install/uninstall.ps1',
+            'windows-release/install/preflight.ps1'
           )
           $bad = 0
           foreach ($f in $files) {
@@ -283,7 +283,7 @@ jobs:
               # stdin (which would hang). Capture exit code without
               # tripping `set -e`.
               rc=0
-              bash /aisoc/install.sh --diagnose --non-interactive || rc=$?
+              bash /aisoc/windows-release/install/install.sh --diagnose --non-interactive || rc=$?
               echo "--- exit code: $rc ---"
               # 0 = preflight clean; 4 = preflight failed (acceptable in CI
               # where there is no docker daemon, real ports are not in use,
@@ -316,7 +316,7 @@ jobs:
           # preflight expects). Anything else is a regression.
           $rc = 0
           try {
-            & .\install.ps1 -Diagnose -NonInteractive
+            & .\windows-release\install\install.ps1 -Diagnose -NonInteractive
             $rc = $LASTEXITCODE
           } catch {
             Write-Host "Caught exception:" -ForegroundColor Yellow
@@ -369,7 +369,7 @@ jobs:
           # removed, so every function is defined and nothing runs. Writing
           # a temp copy rather than Invoke-Expression keeps the param()
           # block legal — it has to be the first statement of a script.
-          $src = Get-Content -Raw -Encoding UTF8 .\install.ps1
+          $src = Get-Content -Raw -Encoding UTF8 .\windows-release\install\install.ps1
           $trimmed = $src -replace '(?m)^Invoke-Main\s*\r?$', ''
           if ($trimmed -eq $src) {
             Write-Host '::error::install.ps1 no longer ends by calling Invoke-Main; this job needs updating'
@@ -453,7 +453,7 @@ jobs:
               # BASH_SOURCE-based self-discovery does NOT find the real
               # checkout (which IS a valid AiSOC clone and would be a
               # legitimate delete target).
-              cp /aisoc-src/uninstall.sh /tmp/uninstall.sh
+              cp /aisoc-src/windows-release/install/uninstall.sh /tmp/uninstall.sh
               chmod +x /tmp/uninstall.sh
 
               # Make a fake $HOME/aisoc that is NOT an AiSOC clone.

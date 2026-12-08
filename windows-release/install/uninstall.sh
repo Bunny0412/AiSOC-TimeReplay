@@ -2,7 +2,7 @@
 ###############################################################################
 # AiSOC — Uninstaller (Linux + macOS)
 #
-# Tears down whatever ./install.sh + `pnpm aisoc:demo` brought up, in
+# Tears down whatever ./windows-release/install/install.sh + `pnpm aisoc:demo` brought up, in
 # decreasing levels of aggressiveness:
 #
 #   default          Stop the demo stack and delete its named volumes.
@@ -26,10 +26,10 @@
 #     aisoc-demo project. We're surgical here.
 #
 # Usage:
-#   ./uninstall.sh           # stop stack + drop volumes
-#   ./uninstall.sh --images  # also remove pulled images
-#   ./uninstall.sh --all     # everything except shared deps
-#   ./uninstall.sh --help
+#   ./windows-release/install/uninstall.sh           # stop stack + drop volumes
+#   ./windows-release/install/uninstall.sh --images  # also remove pulled images
+#   ./windows-release/install/uninstall.sh --all     # everything except shared deps
+#   ./windows-release/install/uninstall.sh --help
 #
 # Exit codes:
 #   0  success
@@ -96,9 +96,9 @@ done
 REPO_ROOT=""
 
 find_repo() {
-  # The uninstaller lives at the repo root, alongside install.sh.
+  # Resolve the repository root from scripts/install.
   local self_dir
-  self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   if [ -f "$self_dir/infra/compose/docker-compose.demo.yml" ] && grep -q '"name": "aisoc"' "$self_dir/package.json" 2>/dev/null; then
     REPO_ROOT="$self_dir"
     return 0
