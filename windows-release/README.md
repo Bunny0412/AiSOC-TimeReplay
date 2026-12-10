@@ -14,7 +14,46 @@
 | 07 | 재생 로그의 Syslog·LEEF 증적 매핑 |
 | 08 | 재생된 Wazuh의 cron·PHP 정리 감사 기록 자동 경보 제외 |
 
+## 배포 전 개발 환경에서 AiSOC 실행
+
+Windows에서는 Docker Desktop을 실행하고 개발에 사용할 WSL 배포판의 Docker 연동을 켠다.
+이후 WSL 터미널에서 Git, GNU Make, Docker Compose가 실행되는지 확인한다.
+이미 AiSOC가 실행 중인 PC에서는 개발 환경을 올리기 전에 기존 서비스와 포트가 겹치는지 확인한다.
+
+```bash
+git --version
+make --version
+docker info --format '{{.OSType}}'
+docker compose version
+```
+
+저장소의 `Makefile`이 보이는 루트 폴더에서 **Full 구성**을 시작한다. 실습의 Explore 이벤트 레이크와 그래프 기능에는 Full 구성을 사용한다.
+
+```bash
+make up-full
+make status
+make doctor PROFILE=full
+```
+
+`make up-full`은 `.env`를 준비하고, Docker Compose의 Full 프로필로 서비스를 올린 뒤 관리자 계정을 준비한다.
+콘솔에 출력된 주소를 열고 최초에 표시된 관리자 이메일과 비밀번호로 로그인한다.
+이미 관리자 계정이 있으면 기존 로그인 정보를 사용한다. 계정 생성에 실패했다면 진단 후 `make bootstrap`으로 다시 시도한다.
+`make up`은 기본 Core 구성을 시작한다.
+
+개발 환경에서 변경 전 동작을 확인한 뒤 수정할 부분에 따라 작업한다.
+
+- AiSOC 앱 변경은 `windows-release/patches/`에 기준 소스에 적용할 Git 패치로 정리한다.
+- Time Replay 변경은 `windows-release/TimeReplay/`의 소스를 수정한다.
+- 배포판의 실행 스크립트와 설정은 `windows-release/package/`에서 수정한다.
+
+개발 환경에서 수정 기능을 검증하려면 해당 패치를 적용한 소스와 그 소스로 빌드한 이미지를 사용한다.
+`make up-full`만 실행하면 Compose에 지정된 이미지가 올라간다. 테스트를 마친 개발 스택은 `make down`으로 종료할 수 있다.
+
 ## Deploy-Windows.ps1 사용법
+
+개발 환경에서 확인한 변경을 패치와 배포 파일에 반영한 뒤 Windows PowerShell에서 아래 절차를 진행한다.
+배포 스크립트는 저장소의 기준 커밋으로 별도 작업 디렉터리를 만들고 패치를 적용한다.
+그 소스로 배포 대상 Docker 이미지와 Time Replay 실행 파일을 빌드한 뒤, 번들 이미지·실행 스크립트·시나리오를 모아 TAR를 만든다.
 
 ### 1. 빌드 환경 준비
 
