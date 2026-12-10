@@ -84,15 +84,42 @@ if ($Action -eq 'Reset') {
     }
 
     $ollamaPrefix = (Join-Path $PSScriptRoot 'Ollama') + '\'
-    foreach ($process in Get-Process -Name ollama,llama-server -ErrorAction SilentlyContinue) {
-        if ($process.Path -and $process.Path.StartsWith($ollamaPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-            if (-not $process.HasExited) { Stop-Process -InputObject $process -ErrorAction Stop }
-            Wait-Process -InputObject $process -Timeout 10 -ErrorAction SilentlyContinue
-            if (!$process.HasExited) {
-                throw "Reset stopped before file deletion because bundled Ollama process $($process.Id) is still running. Close it and rerun Reset.ps1."
+    function Stop-BundledOllama {
+        # Stop the server first so it cannot launch another runner during cleanup.
+        $bundledProcesses = Get-Process | Where-Object {
+            try {
+                $path = $_.Path
+                if ($path -and $path.StartsWith($ollamaPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+                    return $true
+                }
+                # An Ollama runner can be launched from another directory.
+                # Require a loaded DLL from this package before stopping it.
+                if ($_.ProcessName -match '^(ollama(?:[-_].*)?|llama[-_]server(?:[-_].*)?)$') {
+                    foreach ($module in $_.Modules) {
+                        if ($module.FileName.StartsWith($ollamaPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+                            return $true
+                        }
+                    }
+                }
+                $false
+            } catch { $false }
+        } | Sort-Object { $_.ProcessName -ne 'ollama' }
+        foreach ($process in $bundledProcesses) {
+            try {
+                if (-not $process.HasExited) {
+                    Write-Warning "Stopping Ollama package process $($process.ProcessName) (PID $($process.Id)) before removing its files."
+                    Stop-Process -InputObject $process -Force -ErrorAction Stop
+                }
+                Wait-Process -InputObject $process -Timeout 10 -ErrorAction SilentlyContinue
+            } catch {
+                if (-not $process.HasExited) { throw }
+            }
+            if (-not $process.HasExited) {
+                throw "Bundled Ollama process $($process.ProcessName) (PID $($process.Id)) is still running. Close it and rerun Reset.ps1."
             }
         }
     }
+    Stop-BundledOllama
     foreach ($directory in @(
         (Join-Path $PSScriptRoot 'Ollama\v0.40.19'),
         (Join-Path $PSScriptRoot 'Ollama\models'),
@@ -107,12 +134,39 @@ if ($Action -eq 'Reset') {
         if ($resolved -ne $directory -or (Split-Path -Parent $resolved) -ne (Join-Path $PSScriptRoot 'Ollama')) {
             throw "Unexpected Ollama path: $resolved"
         }
-        try {
-            Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
-        } catch {
-            $failure = $_
-            $target = if ($failure.TargetObject) { [string]$failure.TargetObject } else { $resolved }
-            throw "Reset could not delete '$target'. Windows reported: $($failure.Exception.Message) [category: $($failure.CategoryInfo.Category); error ID: $($failure.FullyQualifiedErrorId)]. Access denied can indicate a file in use or insufficient file permissions."
+        foreach ($attempt in 1..5) {
+            if (-not (Test-Path -LiteralPath $resolved)) { break }
+            try {
+                Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction Stop
+                break
+            } catch {
+                $failure = $_
+                if ($attempt -lt 5 -and $failure.CategoryInfo.Category -in 'PermissionDenied','WriteError','ResourceBusy') {
+                    Stop-BundledOllama
+                    Start-Sleep -Milliseconds (500 * $attempt)
+                    continue
+                }
+                $target = if ($failure.TargetObject) { [string]$failure.TargetObject } else { $resolved }
+                $prefix = $resolved + '\'
+                $holders = @(foreach ($process in Get-Process) {
+                    try {
+                        foreach ($module in $process.Modules) {
+                            if ($module.FileName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                                "$($process.ProcessName) (PID $($process.Id))"
+                                break
+                            }
+                        }
+                    } catch {
+                        # Protected or exited processes may not expose their modules.
+                    }
+                })
+                $diagnostic = if ($holders.Count) {
+                    "Automatic cleanup could not release the DLL. Close the program using it, then rerun Reset.ps1. Programs with DLLs loaded from this folder: $($holders -join ', ')."
+                } else {
+                    'Automatic cleanup failed after retries. Close Ollama and any apps using the DLL, then rerun Reset.ps1. If the error persists, restart Windows and run Reset.ps1 before starting AiSOC or Ollama. If it still fails, check the folder permissions.'
+                }
+                throw "Reset could not delete '$target' in '$resolved'. Windows reported: $($failure.Exception.Message) [category: $($failure.CategoryInfo.Category); error ID: $($failure.FullyQualifiedErrorId)]. $diagnostic"
+            }
         }
         if (Test-Path -LiteralPath $directory) { throw "Could not remove Ollama data: $directory" }
     }
