@@ -1,5 +1,5 @@
 {
-  "release": "https://github.com/YuHyeonNam/AiSOC-TimeReplay/releases/download/windows-v22.2.0",
+  "release": "https://github.com/Bunny0412/AiSOC-TimeReplay/releases/download/windows-v22.2.0",
   "archive_sha256": "f742444f041e008a7f9709b2fdc0d828ab1df8bb6efc447555937005897ffa41",
   "parts": [
     ["AiSOC-Windows-v22.2.0.tar.part01", 1800000000, "900d1b84a59477b268954513166a30448ca60547e3286d35a2237ea72e50701d"],
