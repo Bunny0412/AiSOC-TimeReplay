@@ -1,0 +1,9 @@
+diff --git a/services/agents/app/investigator/forensic_agent.py b/services/agents/app/investigator/forensic_agent.py
+--- a/services/agents/app/investigator/forensic_agent.py
++++ b/services/agents/app/investigator/forensic_agent.py
+@@ -38,4 +38,4 @@
+ async def _llm_forensic(state: InvestigatorState) -> dict[str, Any]:
+     model = resolve_model_alias("investigation")
+-    llm = make_chat_model("investigation", temperature=0, max_tokens=max_completion_tokens())
++    llm = make_chat_model("investigation", temperature=0, max_tokens=max_completion_tokens(), json_output=True)
+ 

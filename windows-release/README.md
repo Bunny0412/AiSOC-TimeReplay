@@ -13,6 +13,7 @@
 | 06 | Agents의 Hunt 조회 및 백엔드 연결 |
 | 07 | 재생 로그의 Syslog·LEEF 증적 매핑 |
 | 08 | 재생된 Wazuh의 cron·PHP 정리 감사 기록 자동 경보 제외 |
+| 09 | 자동 포렌식 모델 응답을 JSON 객체 형식으로 요청 |
 
 ## 배포 전 개발 환경에서 AiSOC 실행
 
@@ -67,7 +68,7 @@ Web 이미지를 빌드할 때 패키지 레지스트리 접근이 필요할 수
 
 ### 2. 패치 적용 확인
 
-아래 명령은 AiSOC v22.2.0 기준 소스에 패치 8개가 적용되는지 확인한다.
+아래 명령은 AiSOC v22.2.0 기준 소스에 배포 패치가 적용되는지 확인한다.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows-release\Deploy-Windows.ps1 -CheckOnly

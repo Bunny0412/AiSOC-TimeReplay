@@ -26,6 +26,7 @@ MODULES = {
         "services/agents/app/api/copilot.py": "/app/app/api/copilot.py",
         "services/agents/app/api/hunt_search.py": "/app/app/api/hunt_search.py",
         "services/agents/app/hunt/lake_source.py": "/app/app/hunt/lake_source.py",
+        "services/agents/app/investigator/forensic_agent.py": "/app/app/investigator/forensic_agent.py",
     },
     "ingest-worker": {
         "services/ingest/internal/normalizer/templates/syslog.yaml": "/app/templates/syslog.yaml",
