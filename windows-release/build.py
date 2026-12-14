@@ -15,6 +15,7 @@ PACKAGE = "AiSOC-Windows-v22.2.0"
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = {
     "api": {
+        "services/api/app/api/v1/endpoints/cases.py": "/app/app/api/v1/endpoints/cases.py",
         "services/api/app/api/v1/endpoints/nl_query.py": "/app/app/api/v1/endpoints/nl_query.py",
         "services/api/app/services/lake_hunt.py": "/app/app/services/lake_hunt.py",
         "scripts/ensure_env.py": "/work/scripts/ensure_env.py",

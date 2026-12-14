@@ -530,7 +530,10 @@ async def list_cases(
         "offset": offset,
         "tenant_id": user.tenant_id,
     }
-    if status_filter:
+    if status_filter == "open":
+        where_clauses.append("status = ANY(CAST(:open_statuses AS text[]))")
+        params["open_statuses"] = list(case_status.OPEN_STATUSES)
+    elif status_filter:
         where_clauses.append("status = :status")
         params["status"] = status_filter
     if severity:
