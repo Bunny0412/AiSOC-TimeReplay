@@ -1,0 +1,125 @@
+diff --git a/services/ingest/internal/graph/extractor.go b/services/ingest/internal/graph/extractor.go
+index 70451c1..7f30e46 100644
+--- a/services/ingest/internal/graph/extractor.go
++++ b/services/ingest/internal/graph/extractor.go
+@@ -235,7 +235,8 @@ func extractGeneric(ev *Event, ocsf map[string]interface{}) {
+ 			},
+ 		})
+ 	}
+-	if dev := getString(ocsf, "device.name"); dev != "" {
++	dev := stringOr(getString(ocsf, "device.name"), getString(ocsf, "device.hostname"))
++	if dev != "" && !strings.EqualFold(dev, "unknown") {
+ 		key := fmt.Sprintf("endpoint:%s:%s", ev.TenantID, dev)
+ 		ev.Nodes = append(ev.Nodes, Node{
+ 			Label:      NodeEndpoint,
+@@ -262,6 +263,16 @@ func extractGeneric(ev *Event, ocsf map[string]interface{}) {
+ 			Properties: map[string]interface{}{"dst_ip": dstIP, "role": "dst"},
+ 		})
+ 	}
++	// Apache access telemetry records the web server separately from the remote client.
++	if ip := getString(ocsf, "src_endpoint.ip"); ip != "" &&
++		dev != "" && !strings.EqualFold(dev, "unknown") &&
++		getString(ocsf, "actor.process.name") == "apache-access" {
++		ev.Edges = append(ev.Edges, Edge{
++			Type: RelAccesses, FromLabel: NodeNetworkPath, ToLabel: NodeEndpoint,
++			FromKey: fmt.Sprintf("netpath:%s:%s", ev.TenantID, ip),
++			ToKey:   fmt.Sprintf("endpoint:%s:%s", ev.TenantID, dev),
++		})
++	}
+ }
+ 
+ // extractFromAWS handles AWS Security Hub findings.
+diff --git a/services/ingest/internal/inbox/handler.go b/services/ingest/internal/inbox/handler.go
+index 8f42faa..1eaa46a 100644
+--- a/services/ingest/internal/inbox/handler.go
++++ b/services/ingest/internal/inbox/handler.go
+@@ -14,6 +14,7 @@ import (
+ 	"strings"
+ 	"time"
+ 
++	"github.com/beenuar/aisoc/services/ingest/internal/graph"
+ 	"github.com/beenuar/aisoc/services/ingest/internal/normalizer"
+ 	"github.com/beenuar/aisoc/services/ingest/internal/publisher"
+ 	"github.com/go-chi/chi/v5"
+@@ -32,9 +33,14 @@ import (
+ // just in how we get to the "parse body" step (raw JSON, NDJSON, CEF
+ // syslog text, email-relay JSON).
+ type Handler struct {
+-	store       *Store
+-	registry    *Registry
+-	pub         *publisher.Publisher
++	store    *Store
++	registry *Registry
++	pub      interface {
++		PublishBatch(context.Context, []*normalizer.NormalizedEvent) error
++	}
++	graphWriter interface {
++		WriteEvent(context.Context, *graph.Event) error
++	}
+ 	maxBodySize int64
+ 	limiter     *Limiter
+ }
+@@ -59,6 +65,25 @@ func (h *Handler) WithLimiter(l *Limiter) *Handler {
+ 	return h
+ }
+ 
++// WithGraphWriter attaches the optional graph projection writer.
++func (h *Handler) WithGraphWriter(writer interface {
++	WriteEvent(context.Context, *graph.Event) error
++}) {
++	h.graphWriter = writer
++}
++
++func (h *Handler) writeGraph(ctx context.Context, templateID string, events []*normalizer.NormalizedEvent) {
++	if h.graphWriter == nil {
++		return
++	}
++	for _, event := range events {
++		projection := graph.ExtractFromOCSF(event.ID, event.TenantID, templateID, event.OcsfEvent)
++		if projection != nil {
++			_ = h.graphWriter.WriteEvent(ctx, projection)
++		}
++	}
++}
++
+ // Prometheus counters track the universal-capture path so freshness SLOs
+ // (Workstream 5) can include push-mode connectors and operators can
+ // alarm on token drift.
+@@ -433,6 +458,7 @@ func (h *Handler) publishMany(ctx context.Context, w http.ResponseWriter, route
+ 		return
+ 	}
+ 
++	h.writeGraph(ctx, tok.TemplateID, normalized)
+ 	inboxRequests.WithLabelValues(route, tok.TemplateID, "ok").Inc()
+ 	inboxEvents.WithLabelValues(tok.TemplateID).Add(float64(len(normalized)))
+ 
+diff --git a/services/ingest/main.go b/services/ingest/main.go
+index 944471c..2cdb358 100644
+--- a/services/ingest/main.go
++++ b/services/ingest/main.go
+@@ -84,6 +84,7 @@ func main() {
+ 	defer pub.Close()
+ 
+ 	h := handler.New(norm, pub, cfg)
++	var inboxGraphWriter *graph.Writer
+ 
+ 	// T1.1 (v8.0) — ingest-side graph writer. Runs in fan-out: failures in
+ 	// the graph writer NEVER block fusion ingest; the writer's queue is
+@@ -110,6 +111,7 @@ func main() {
+ 		} else {
+ 			defer func() { _ = gw.Close() }()
+ 			h.SetGraphWriter(gw)
++			inboxGraphWriter = gw
+ 			log.Info().
+ 				Str("uri", cfg.Neo4jURI).
+ 				Str("schema_version", graph.SchemaVersion).
+@@ -246,6 +248,9 @@ func main() {
+ 				cfg.InboxRateEventsPerSecond,
+ 				cfg.InboxRateEventBurst,
+ 			))
++		if inboxGraphWriter != nil {
++			inboxHandler.WithGraphWriter(inboxGraphWriter)
++		}
+ 	} else if !cfg.InboxEnabled {
+ 		log.Info().Msg("inbox: disabled via INBOX_ENABLED=false")
+ 	} else {

@@ -235,7 +235,8 @@ func extractGeneric(ev *Event, ocsf map[string]interface{}) {
 			},
 		})
 	}
-	if dev := getString(ocsf, "device.name"); dev != "" {
+	dev := stringOr(getString(ocsf, "device.name"), getString(ocsf, "device.hostname"))
+	if dev != "" && !strings.EqualFold(dev, "unknown") {
 		key := fmt.Sprintf("endpoint:%s:%s", ev.TenantID, dev)
 		ev.Nodes = append(ev.Nodes, Node{
 			Label:      NodeEndpoint,
@@ -260,6 +261,16 @@ func extractGeneric(ev *Event, ocsf map[string]interface{}) {
 			NaturalKey: key,
 			TenantID:   ev.TenantID,
 			Properties: map[string]interface{}{"dst_ip": dstIP, "role": "dst"},
+		})
+	}
+	// Apache access telemetry records the web server separately from the remote client.
+	if ip := getString(ocsf, "src_endpoint.ip"); ip != "" &&
+		dev != "" && !strings.EqualFold(dev, "unknown") &&
+		getString(ocsf, "actor.process.name") == "apache-access" {
+		ev.Edges = append(ev.Edges, Edge{
+			Type: RelAccesses, FromLabel: NodeNetworkPath, ToLabel: NodeEndpoint,
+			FromKey: fmt.Sprintf("netpath:%s:%s", ev.TenantID, ip),
+			ToKey:   fmt.Sprintf("endpoint:%s:%s", ev.TenantID, dev),
 		})
 	}
 }

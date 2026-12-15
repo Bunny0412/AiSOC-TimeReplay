@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/beenuar/aisoc/services/ingest/internal/graph"
 	"github.com/beenuar/aisoc/services/ingest/internal/normalizer"
 	"github.com/beenuar/aisoc/services/ingest/internal/publisher"
 	"github.com/go-chi/chi/v5"
@@ -32,9 +33,14 @@ import (
 // just in how we get to the "parse body" step (raw JSON, NDJSON, CEF
 // syslog text, email-relay JSON).
 type Handler struct {
-	store       *Store
-	registry    *Registry
-	pub         *publisher.Publisher
+	store    *Store
+	registry *Registry
+	pub      interface {
+		PublishBatch(context.Context, []*normalizer.NormalizedEvent) error
+	}
+	graphWriter interface {
+		WriteEvent(context.Context, *graph.Event) error
+	}
 	maxBodySize int64
 	limiter     *Limiter
 }
@@ -57,6 +63,25 @@ func NewHandler(store *Store, registry *Registry, pub *publisher.Publisher, maxB
 func (h *Handler) WithLimiter(l *Limiter) *Handler {
 	h.limiter = l
 	return h
+}
+
+// WithGraphWriter attaches the optional graph projection writer.
+func (h *Handler) WithGraphWriter(writer interface {
+	WriteEvent(context.Context, *graph.Event) error
+}) {
+	h.graphWriter = writer
+}
+
+func (h *Handler) writeGraph(ctx context.Context, templateID string, events []*normalizer.NormalizedEvent) {
+	if h.graphWriter == nil {
+		return
+	}
+	for _, event := range events {
+		projection := graph.ExtractFromOCSF(event.ID, event.TenantID, templateID, event.OcsfEvent)
+		if projection != nil {
+			_ = h.graphWriter.WriteEvent(ctx, projection)
+		}
+	}
 }
 
 // Prometheus counters track the universal-capture path so freshness SLOs
@@ -433,6 +458,7 @@ func (h *Handler) publishMany(ctx context.Context, w http.ResponseWriter, route 
 		return
 	}
 
+	h.writeGraph(ctx, tok.TemplateID, normalized)
 	inboxRequests.WithLabelValues(route, tok.TemplateID, "ok").Inc()
 	inboxEvents.WithLabelValues(tok.TemplateID).Add(float64(len(normalized)))
 

@@ -84,6 +84,7 @@ func main() {
 	defer pub.Close()
 
 	h := handler.New(norm, pub, cfg)
+	var inboxGraphWriter *graph.Writer
 
 	// T1.1 (v8.0) — ingest-side graph writer. Runs in fan-out: failures in
 	// the graph writer NEVER block fusion ingest; the writer's queue is
@@ -110,6 +111,7 @@ func main() {
 		} else {
 			defer func() { _ = gw.Close() }()
 			h.SetGraphWriter(gw)
+			inboxGraphWriter = gw
 			log.Info().
 				Str("uri", cfg.Neo4jURI).
 				Str("schema_version", graph.SchemaVersion).
@@ -246,6 +248,9 @@ func main() {
 				cfg.InboxRateEventsPerSecond,
 				cfg.InboxRateEventBurst,
 			))
+		if inboxGraphWriter != nil {
+			inboxHandler.WithGraphWriter(inboxGraphWriter)
+		}
 	} else if !cfg.InboxEnabled {
 		log.Info().Msg("inbox: disabled via INBOX_ENABLED=false")
 	} else {

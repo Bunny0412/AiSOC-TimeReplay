@@ -29,10 +29,6 @@ MODULES = {
         "services/agents/app/hunt/lake_source.py": "/app/app/hunt/lake_source.py",
         "services/agents/app/investigator/forensic_agent.py": "/app/app/investigator/forensic_agent.py",
     },
-    "ingest-worker": {
-        "services/ingest/internal/normalizer/templates/syslog.yaml": "/app/templates/syslog.yaml",
-        "services/ingest/internal/normalizer/templates/leef-syslog.yaml": "/app/templates/leef-syslog.yaml",
-    },
     "fusion": {
         "services/fusion/app/services/promoter.py": "/app/app/services/promoter.py",
     },
@@ -124,6 +120,27 @@ def image_id(tag):
 def build_service(service, source, stage, old, new):
     if service == "web":
         run("docker", "build", "-f", source / "apps/web/Dockerfile", "-t", new, source)
+        return
+    if service == "ingest-worker":
+        with tempfile.TemporaryDirectory(prefix="ingest-build-", dir=stage) as directory:
+            context = Path(directory)
+            shutil.copytree(source / "services/ingest", context, dirs_exist_ok=True)
+            dockerfile = context / "Dockerfile.windows-release"
+            dockerfile.write_text(
+                "FROM golang:1.26-alpine AS build\n"
+                "WORKDIR /src\n"
+                "COPY go.mod go.sum ./\n"
+                "RUN go mod download\n"
+                "COPY main.go ./\n"
+                "COPY internal ./internal\n"
+                'RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-w -s" -o /out/ingest-service .\n'
+                f"FROM {old}\n"
+                "COPY --from=build /out/ingest-service /app/ingest-service\n"
+                "COPY internal/normalizer/templates/syslog.yaml /app/templates/syslog.yaml\n"
+                "COPY internal/normalizer/templates/leef-syslog.yaml /app/templates/leef-syslog.yaml\n",
+                encoding="ascii",
+            )
+            run("docker", "build", "-f", dockerfile, "-t", new, context)
         return
     context = stage / service
     context.mkdir()
