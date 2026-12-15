@@ -575,6 +575,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
   // ─── Local mutations (optimistic) ──────────────────────────────────────────
 
   const [newComment, setNewComment] = useState("");
+  const [postingComment, setPostingComment] = useState(false);
+  const [postedComments, setPostedComments] = useState<Record<string, CaseTimelineEvent[]>>({});
   const [newTask, setNewTask] = useState("");
   const [statusUpdating, setStatusUpdating] = useState(false);
   // WS-D2 — track summary-download state so the button can show "Generating…"
@@ -638,25 +640,28 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
 
   const addComment = async () => {
     const trimmed = newComment.trim();
-    if (!caseRecord || !trimmed) return;
-    const optimistic: CaseTimelineEvent = {
-      id: `tl-tmp-${Date.now()}`,
-      type: "comment",
-      timestamp: new Date().toISOString(),
-      title: "Comment",
-      description: trimmed,
-      actor: "you",
-    };
-    void mutate(
-      { ...caseRecord, timeline: [...(caseRecord.timeline ?? []), optimistic] },
-      { revalidate: false }
-    );
-    setNewComment("");
+    if (!caseRecord || !trimmed || postingComment || useFallback) return;
+    setPostingComment(true);
     try {
-      await casesApi.addComment(caseRecord.id, trimmed);
+      const saved = await casesApi.addComment(caseRecord.id, trimmed);
+      const event: CaseTimelineEvent = {
+        id: `comment-${saved.id}`,
+        type: "comment",
+        timestamp: saved.created_at,
+        title: "Comment",
+        description: saved.body.slice(0, 280),
+        actor: saved.author ?? undefined,
+      };
+      setPostedComments((previous) => ({
+        ...previous,
+        [caseId]: [...(previous[caseId] ?? []), event],
+      }));
+      setNewComment("");
       toast.success("Comment added");
     } catch {
-      toast("Saved locally (writes disabled in demo)");
+      toast.error("Could not save the comment. Your draft is still in the text box.");
+    } finally {
+      setPostingComment(false);
     }
   };
 
@@ -727,7 +732,9 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
   }
 
   const sortedTimeline = [
-    ...new Map([...fetchedTimeline, ...(caseRecord.timeline ?? [])].map((e) => [e.id, e])).values(),
+    ...new Map(
+      [...fetchedTimeline, ...(postedComments[caseId] ?? []), ...(caseRecord.timeline ?? [])].map((e) => [e.id, e])
+    ).values(),
   ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
   const tasks = caseRecord.tasks ?? [];
@@ -1125,6 +1132,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                 <div className="space-y-2">
                   <textarea
                     value={newComment}
+                    disabled={postingComment || useFallback}
                     onChange={(e) => setNewComment(e.target.value)}
                     rows={4}
                     placeholder="Drop your findings, IOCs, or next steps…"
@@ -1133,13 +1141,14 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={() => setNewComment("")}
+                      disabled={postingComment}
                       className="rounded-md border border-slate-700/70 px-2.5 py-1.5 text-xs text-slate-300 hover:border-slate-600"
                     >
                       Clear
                     </button>
                     <button
                       onClick={() => void addComment()}
-                      disabled={!newComment.trim()}
+                      disabled={!newComment.trim() || postingComment || useFallback}
                       className="rounded-md bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
                     >
                       Post

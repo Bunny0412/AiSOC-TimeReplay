@@ -2704,9 +2704,9 @@ export const casesApi = {
   },
 
   addComment: (id: string, comment: string) =>
-    request<{ id: string; comment: string; createdAt: string }>(`/api/v1/cases/${id}/comments`, {
+    request<{ id: string; body: string; author: string | null; created_at: string }>(`/api/v1/cases/${id}/comments`, {
       method: "POST",
-      body: JSON.stringify({ comment }),
+      body: JSON.stringify({ body: comment }),
     }),
 
   linkAlerts: async (id: string, alertIds: string[]) => {

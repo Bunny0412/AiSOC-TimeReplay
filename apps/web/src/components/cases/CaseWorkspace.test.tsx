@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { casesApi } from '@/lib/api';
 import type { AttackChainTimeline, Case } from '@/lib/api';
 import { __setDemoModeForTests } from '@/lib/demoMode';
 
@@ -144,8 +145,38 @@ describe('CaseWorkspace', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     __setDemoModeForTests(null);
+  });
+
+  it('keeps the draft and does not show a timeline comment when saving fails', async () => {
+    vi.spyOn(casesApi, 'getTimeline').mockResolvedValue({ events: [] });
+    const post = vi.spyOn(casesApi, 'addComment').mockRejectedValue(new Error('HTTP 422'));
+    render(<CaseWorkspace caseId="INC-001" />);
+    const input = screen.getByPlaceholderText(/drop your findings/i);
+    fireEvent.change(input, { target: { value: 'Check process evidence' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Post' })).toBeEnabled());
+    expect(post).toHaveBeenCalledWith('INC-001', 'Check process evidence');
+    expect(input).toHaveValue('Check process evidence');
+    expect(screen.queryByText('Check process evidence', { selector: 'p' })).not.toBeInTheDocument();
+  });
+
+  it('shows the confirmed comment and clears the draft once saved', async () => {
+    vi.spyOn(casesApi, 'getTimeline').mockResolvedValue({ events: [] });
+    vi.spyOn(casesApi, 'addComment').mockResolvedValue({
+      id: 'confirmed-comment',
+      body: 'Check process evidence',
+      author: 'analyst',
+      created_at: '2026-12-15T05:00:00Z',
+    });
+    render(<CaseWorkspace caseId="INC-001" />);
+    const input = screen.getByPlaceholderText(/drop your findings/i);
+    fireEvent.change(input, { target: { value: 'Check process evidence' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(screen.getByText('Check process evidence')).toBeInTheDocument();
   });
 
   it('renders the case header with title, severity, and MITRE chips', () => {
