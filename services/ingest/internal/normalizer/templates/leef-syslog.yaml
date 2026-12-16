@@ -36,6 +36,7 @@ field_map:
   msg: message
   policy: finding.title
   raw: raw_data
+  process_name: process.name
 severity_field: sev
 # LEEF's `sev` is 1-10, where 1 is least severe — the same scale CEF uses
 # and the opposite of syslog's. Mapped to the five OCSF tiers the rest of
@@ -57,5 +58,7 @@ severity_map:
   Critical: 6
 time_field: devTime
 message_field: msg
+technique_fields:
+  - mitre_techniques
 constants:
   source_type: leef-syslog

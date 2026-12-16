@@ -3051,6 +3051,8 @@ export const casesApi = {
   getTimeline: (id: string) =>
     request<{ events: CaseTimelineEvent[] }>(`/api/v1/cases/${id}/timeline`),
 
+  listTasks: (id: string) => request<CaseTask[]>(`/api/v1/cases/${id}/tasks`),
+
   addTask: (id: string, task: Partial<CaseTask>) =>
     request<CaseTask>(`/api/v1/cases/${id}/tasks`, {
       method: "POST",

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/beenuar/aisoc/services/ingest/internal/graph"
 	"github.com/beenuar/aisoc/services/ingest/internal/normalizer"
 	"github.com/beenuar/aisoc/services/ingest/internal/publisher"
 	"github.com/go-chi/chi/v5"
@@ -37,6 +38,7 @@ type Handler struct {
 	pub         *publisher.Publisher
 	maxBodySize int64
 	limiter     *Limiter
+	graphWriter *graph.Writer
 }
 
 // NewHandler wires the inbox handler. maxBodySize caps a single request
@@ -49,6 +51,11 @@ func NewHandler(store *Store, registry *Registry, pub *publisher.Publisher, maxB
 		pub:         pub,
 		maxBodySize: maxBodySize,
 	}
+}
+
+// SetGraphWriter connects Inbox events to the optional graph projection.
+func (h *Handler) SetGraphWriter(writer *graph.Writer) {
+	h.graphWriter = writer
 }
 
 // WithLimiter attaches per-tenant rate limiting. A nil limiter allows
@@ -450,6 +457,14 @@ func (h *Handler) publishMany(ctx context.Context, w http.ResponseWriter, route 
 		return
 	}
 
+	if h.graphWriter != nil {
+		for _, event := range normalized {
+			projection := graph.ExtractFromOCSF(event.ID, event.TenantID, tok.TemplateID, event.OcsfEvent)
+			if projection != nil {
+				_ = h.graphWriter.WriteEvent(ctx, projection)
+			}
+		}
+	}
 	inboxRequests.WithLabelValues(route, tok.TemplateID, "ok").Inc()
 	inboxEvents.WithLabelValues(tok.TemplateID).Add(float64(len(normalized)))
 

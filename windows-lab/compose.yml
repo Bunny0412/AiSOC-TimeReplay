@@ -1,0 +1,13 @@
+services:
+  web:
+    image: aisoc-local/web:v24.4.0-cases
+  ingest-worker:
+    image: aisoc-local/ingest-worker:v24.4.0-cases
+  fusion:
+    volumes:
+      - type: bind
+        source: ./windows-lab/detection_ruleset_imported.json
+        target: /app/app/data/detection_ruleset_imported.json
+        read_only: true
+        bind:
+          create_host_path: false

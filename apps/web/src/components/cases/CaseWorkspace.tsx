@@ -333,6 +333,12 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
     if (useFallback) return buildDemoCase(caseId);
     return undefined;
   }, [data, useFallback, caseId]);
+  const { data: fetchedTasks, mutate: mutateTasks } = useSWR<CaseTask[]>(
+    data ? ["case-tasks", caseId] : null,
+    () => casesApi.listTasks(caseId),
+  );
+  const tasks = fetchedTasks ?? caseRecord?.tasks ?? [];
+  const [savingTask, setSavingTask] = useState(false);
 
   // ─── Investigation state ───────────────────────────────────────────────────
   const [fetchedTimeline, setFetchedTimeline] = useState<CaseTimelineEvent[]>([]);
@@ -677,33 +683,30 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
 
   const addTask = async () => {
     const trimmed = newTask.trim();
-    if (!caseRecord || !trimmed) return;
-    const previousTasks = caseRecord.tasks ?? [];
-    const optimistic: CaseTask = {
-      id: `task-tmp-${Date.now()}`,
-      title: trimmed,
-      status: "todo",
-      createdAt: new Date().toISOString(),
-    };
-    void mutate(
-      { ...caseRecord, tasks: [...previousTasks, optimistic] },
-      { revalidate: false }
-    );
-    setNewTask("");
+    if (!caseRecord || !trimmed || savingTask) return;
+    setSavingTask(true);
     try {
-      await casesApi.addTask(caseRecord.id, optimistic);
+      const saved = await casesApi.addTask(caseRecord.id, { title: trimmed });
+      await mutateTasks((current) => [...(current ?? tasks).filter((task) => task.id !== saved.id), saved], { revalidate: false });
+      setNewTask((current) => current.trim() === trimmed ? "" : current);
       toast.success("Task added");
     } catch (e: unknown) {
       if (canUseDemoData()) {
+        const localTask: CaseTask = {
+          id: `task-tmp-${Date.now()}`,
+          title: trimmed,
+          status: "todo",
+          createdAt: new Date().toISOString(),
+        };
+        await mutateTasks((current) => [...(current ?? tasks), localTask], { revalidate: false });
+        setNewTask("");
         toast("Saved locally (writes disabled in demo)");
         return;
       }
-      // Same rollback contract as addComment: a failed write must not keep
-      // rendering as a saved task on a real deployment (#1932).
-      void mutate({ ...caseRecord, tasks: previousTasks }, { revalidate: false });
-      setNewTask(trimmed);
       const message = e instanceof Error ? e.message : "the case service rejected the write";
       toast.error(`Task not saved — ${message}`);
+    } finally {
+      setSavingTask(false);
     }
   };
 
@@ -737,12 +740,16 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
 
   const updateTaskStatus = async (taskId: string, status: CaseTask["status"]) => {
     if (!caseRecord) return;
-    const tasks = (caseRecord.tasks ?? []).map((t) => (t.id === taskId ? { ...t, status } : t));
-    void mutate({ ...caseRecord, tasks }, { revalidate: false });
     try {
-      await casesApi.updateTask(caseRecord.id, taskId, { status });
-    } catch {
-      // already optimistically applied; nothing to do
+      const saved = await casesApi.updateTask(caseRecord.id, taskId, { status });
+      await mutateTasks((current) => (current ?? tasks).map((task) => task.id === taskId ? saved : task), { revalidate: false });
+    } catch (e: unknown) {
+      if (canUseDemoData()) {
+        await mutateTasks((current) => (current ?? tasks).map((task) => task.id === taskId ? { ...task, status } : task), { revalidate: false });
+        return;
+      }
+      const message = e instanceof Error ? e.message : "the case service rejected the write";
+      toast.error(`Task status not saved — ${message}`);
     }
   };
 
@@ -783,7 +790,6 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
     ...new Map([...fetchedTimeline, ...(caseRecord.timeline ?? [])].map((e) => [e.id, e])).values(),
   ].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-  const tasks = caseRecord.tasks ?? [];
   const tasksDone = tasks.filter((t) => t.status === "done").length;
   const tasksProgress = tasks.length === 0 ? 0 : Math.round((tasksDone / tasks.length) * 100);
 

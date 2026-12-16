@@ -1,0 +1,369 @@
+{
+  "rules": [
+    {
+      "id": "sigmahq-sigma-312b42b1-bded-4441-8b58-163a3af58775",
+      "name": "Potentially Suspicious Execution From Tmp Folder",
+      "description": "Detects a potentially suspicious execution of a process located in the '/tmp/' folder",
+      "category": "endpoint",
+      "severity": "medium",
+      "product": "linux",
+      "service": "auditd",
+      "match_when": {
+        "image_pattern_match_any": [
+          "^/tmp/"
+        ],
+        "image_not_endswith_any": [
+          "/usr/bin/nextcloud"
+        ]
+      },
+      "mitre": [
+        "T1036"
+      ],
+      "provenance": {
+        "source": "SigmaHQ/sigma",
+        "author": "Joseliyo Sanchez, @Joseliyo_Jstnk",
+        "source_id": "312b42b1-bded-4441-8b58-163a3af58775",
+        "source_commit": "698f0912f571d5fac3bf8c51f5421139834a011c",
+        "upstream_path": "rules/linux/process_creation/proc_creation_lnx_susp_execution_tmp_folder.yml",
+        "upstream_status": "test",
+        "license": "DRL-1.1",
+        "license_url": "https://github.com/SigmaHQ/Detection-Rule-License",
+        "source_url": "https://github.com/SigmaHQ/sigma/blob/698f0912f571d5fac3bf8c51f5421139834a011c/rules/linux/process_creation/proc_creation_lnx_susp_execution_tmp_folder.yml",
+        "sha256": "70079d6229ed039d1dd45b6c730fb8f9d3be4bfe51211e7d786d59cbcea16e9d",
+        "adaptation": "Image maps to observed auditd exe via image. Conditions and Nextcloud exclusion preserved. Linux emitter validated against recorded events; no AiSOC compiler code changed."
+      }
+    },
+    {
+      "id": "custom-wp-user-create-v1",
+      "name": "WordPress User Account Created",
+      "match_when": {
+        "event_type": "database_audit",
+        "query_pattern_match_any": [
+          "\\bINSERT\\s+INTO\\s+[`\"]?[A-Za-z0-9_]+_users[`\"]?\\s*\\("
+        ],
+        "query_contains_all": [
+          "user_login",
+          "user_pass"
+        ],
+        "result": 0
+      },
+      "category": "application",
+      "severity": "low",
+      "mitre": [
+        "T1136"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Successful user-table INSERT; legitimate registration also matches. Does not prove account takeover.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Successful user-table INSERT; legitimate registration also matches. Does not prove account takeover."
+    },
+    {
+      "id": "custom-wp-admin-metadata-write-v1",
+      "name": "WordPress Administrator Metadata Write - Verify Effective Role",
+      "match_when": {
+        "event_type": "database_audit",
+        "query_pattern_match_any": [
+          "\\bUPDATE\\s+[`\"]?[A-Za-z0-9_]+_usermeta[`\"]?\\s+SET\\b"
+        ],
+        "query_contains_all": [
+          "administrator",
+          "meta_key"
+        ],
+        "query_contains_any": [
+          "capabilities",
+          "càpabilities"
+        ],
+        "result": 0
+      },
+      "category": "application",
+      "severity": "high",
+      "mitre": [
+        "T1098"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Administrator-bearing role metadata UPDATE. A confusable key may be ineffective; effective permissions require independent verification. Authorized role changes can match.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Administrator-bearing role metadata UPDATE. A confusable key may be ineffective; effective permissions require independent verification. Authorized role changes can match."
+    },
+    {
+      "id": "custom-web-command-parameter-v1",
+      "name": "Web Request Contains Command Execution Parameter",
+      "match_when": {
+        "event_type": "http_request",
+        "request_uri_pattern_match_any": [
+          "[?&](?:cmd|command|exec)=[^&\\s]+"
+        ]
+      },
+      "category": "application",
+      "severity": "medium",
+      "mitre": [
+        "T1505.003"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "A command-like request parameter was observed. Legitimate endpoints may use these names; request alone does not prove server-side execution.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "A command-like request parameter was observed. Legitimate endpoints may use these names; request alone does not prove server-side execution."
+    },
+    {
+      "id": "custom-shell-web-directory-v1",
+      "name": "Shell Command Executed From Web Directory",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_basename_in": [
+          "sh",
+          "dash",
+          "bash",
+          "zsh",
+          "ksh"
+        ],
+        "cwd_pattern_match_any": [
+          "^/(?:var/www|srv/www)/"
+        ],
+        "command_line_contains_any": [
+          " -c "
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1059.004",
+        "T1505.003"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Actual shell process creation in a web directory; CGI and maintenance commands can match. Does not assert an unobserved parent process.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Actual shell process creation in a web directory; CGI and maintenance commands can match. Does not assert an unobserved parent process."
+    },
+    {
+      "id": "custom-root-shell-conditional-web-upload-relaunch-v1",
+      "name": "Root Shell Requested Conditional Relaunch From Web Uploads",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_basename_in": [
+          "sh",
+          "dash",
+          "bash",
+          "zsh",
+          "ksh"
+        ],
+        "user_id": "0",
+        "command_line_pattern_match_any": [
+          "(?:^|[\\s/])pgrep\\b[^|\\r\\n]+\\|\\|[ \\t]+(?:/[^\\s\"'|;&]+/)?nohup[ \\t]+[\"']?/(?:var/www|srv/www)/[^\\s\"'|;&]+/uploads/[^\\s\"'|;&<>]+"
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1059.004"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "A root shell was executed with a process-existence check that conditionally starts a program under a web uploads directory. The shell arguments show the requested behavior; whether the conditional branch ran or a network session connected is unverified.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Matches observed auditd shell arguments and UID."
+      },
+      "false_positive_notes": "An authorized custom watchdog for a program intentionally stored under web uploads can match."
+    },
+    {
+      "id": "custom-download-web-writable-v1",
+      "name": "Remote File Download To Web Writable Directory",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_basename_in": [
+          "wget",
+          "curl"
+        ],
+        "all_of": [
+          {
+            "command_line_pattern_match_any": [
+              "https?://"
+            ]
+          },
+          {
+            "command_line_pattern_match_any": [
+              "(?:^|\\s)(?:-O|-o|--output(?:-document)?)(?:\\s+|=)['\"]?/(?:var/www|srv/www)/[^\\s]*/(?:uploads|cache)/"
+            ]
+          }
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1105"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Observed downloader command targets a writable web directory. Authorized deployment downloads can match; file contents are unknown.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Observed downloader command targets a writable web directory. Authorized deployment downloads can match; file contents are unknown."
+    },
+    {
+      "id": "custom-exec-web-writable-v1",
+      "name": "Executable Launched From Web Writable Directory",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_pattern_match_any": [
+          "^/(?:var/www|srv/www)/.+/(?:uploads|cache)/[^/]+$"
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1204.002"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Process creation from a writable web directory. Does not establish malware family or persistence.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Process creation from a writable web directory. Does not establish malware family or persistence."
+    },
+    {
+      "id": "custom-linux-chisel-reverse-socks-v1",
+      "name": "Linux Chisel Reverse SOCKS Tunnel Requested",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_basename": "chisel",
+        "command_line_contains_all": [
+          " client ",
+          " R:",
+          ":socks"
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1090.001",
+        "T1572"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Observed reverse SOCKS client invocation; network connection success and use of the tunnel require network evidence.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Observed reverse SOCKS client invocation; network connection success and use of the tunnel require network evidence."
+    },
+    {
+      "id": "custom-python-root-shell-request-v1",
+      "name": "Python Requested Root UID And Shell",
+      "match_when": {
+        "event_type": "process_creation",
+        "image_basename_in": [
+          "python",
+          "python2",
+          "python3"
+        ],
+        "command_line_contains_all": [
+          "os.setuid(0)",
+          "os.system("
+        ],
+        "command_line_contains_any": [
+          "bash",
+          "/bin/sh"
+        ]
+      },
+      "category": "endpoint",
+      "severity": "high",
+      "mitre": [
+        "T1548",
+        "T1059.006"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Observed Python code requests UID 0 and a shell. Execution of the interpreter does not prove setuid succeeded.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Observed Python code requests UID 0 and a shell. Execution of the interpreter does not prove setuid succeeded."
+    },
+    {
+      "id": "custom-wp-plugin-upload-corroborated-v1",
+      "name": "WordPress Plugin Upload Corroborated",
+      "match_when": {
+        "evidence_type": "web_file_corroboration",
+        "evidence_zip_signature": true,
+        "evidence_plugin_path_observed": true,
+        "evidence_file_hash_matches_kali": true,
+        "evidence_file_sha256_pattern_match_any": [
+          "^[0-9a-f]{64}$"
+        ]
+      },
+      "category": "application",
+      "severity": "high",
+      "mitre": [
+        "T1105"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Correlated packet and installed-file evidence supports plugin upload. An authorized plugin deployment can match.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Correlated packet and installed-file evidence supports plugin upload. An authorized plugin deployment can match."
+    },
+    {
+      "id": "custom-mariadb-bulk-read-via-tunnel-v1",
+      "name": "MariaDB Bulk Read Via Tunnel Suspected",
+      "match_when": {
+        "evidence_type": "database_read_corroboration",
+        "evidence_database_session_pattern_match_any": [
+          "^\\d+$"
+        ],
+        "evidence_schema_queries_gte": 10,
+        "evidence_unfiltered_selects_gte": 10,
+        "evidence_client_tunnel_socket": true
+      },
+      "category": "data-exfil",
+      "severity": "high",
+      "mitre": [
+        "T1213",
+        "T1572"
+      ],
+      "product": "linux",
+      "service": "observed-logs",
+      "description": "Corroborated database audit and tunnel socket evidence. Does not establish received bytes or a saved dump file.",
+      "provenance": {
+        "source": "Custom detection content",
+        "author": "Local operator",
+        "adaptation": "Authored for observed raw auditd, Apache and MariaDB fields; not a SigmaHQ translation."
+      },
+      "false_positive_notes": "Corroborated database audit and tunnel socket evidence. Does not establish received bytes or a saved dump file."
+    }
+  ]
+}
